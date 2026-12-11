@@ -55,6 +55,8 @@ pub(crate) mod dirs;
 pub use self::dirs::HomeDirs;
 #[unstable(feature = "fs_media_dirs", issue = "162083")]
 pub use self::dirs::MediaDirs;
+#[unstable(feature = "fs_dirs_impl_details", issue = "none")]
+pub use self::dirs::OptionPathCoercion;
 
 /// An object providing access to an open file on the filesystem.
 ///

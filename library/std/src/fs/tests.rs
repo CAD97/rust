@@ -3570,3 +3570,20 @@ fn test_media_dirs_field_hookup_matches() {
     assert_eq!(dirs.pictures(), Some(pictures.as_ref()));
     assert_eq!(dirs.videos(), Some(videos.as_ref()));
 }
+
+#[test]
+fn test_set_known_dir_none() {
+    let mut dirs = HomeDirs::empty();
+    dirs.set_config_home(None);
+    dirs.set_data_home(None);
+    dirs.set_state_home(None);
+    dirs.set_cache_home(None);
+
+    let mut dirs = MediaDirs::empty();
+    dirs.set_desktop(None);
+    dirs.set_documents(None);
+    dirs.set_downloads(None);
+    dirs.set_music(None);
+    dirs.set_pictures(None);
+    dirs.set_videos(None);
+}

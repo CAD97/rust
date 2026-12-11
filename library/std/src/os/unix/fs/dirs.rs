@@ -1,6 +1,6 @@
 use crate::env::{self, SplitPathsRef};
 use crate::ffi::{OsStr, OsString};
-use crate::fs::{self, HomeDirs, MediaDirs};
+use crate::fs::{self, HomeDirs, MediaDirs, OptionPathCoercion};
 use crate::io::{self, ErrorKind, const_error};
 use crate::macros::rustdoc_skip_body;
 use crate::path::{Path, PathBuf};
@@ -124,9 +124,9 @@ pub impl(self) trait HomeDirsExt: Sized {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_home_dirs", issue = "162082")]
-    fn set_runtime_home(&mut self, path: PathBuf) -> &mut Self;
+    fn set_runtime_home(&mut self, path: impl OptionPathCoercion) -> &mut Self;
 
     /// Set the paths for [Self::config_dirs].
     ///
@@ -219,9 +219,9 @@ pub impl(self) trait MediaDirsExt: Sized {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_media_dirs", issue = "162083")]
-    fn set_templates(&mut self, path: PathBuf) -> &mut Self;
+    fn set_templates<P: Into<PathBuf>>(&mut self, path: impl Into<Option<P>>) -> &mut Self;
 }
 
 #[unstable(feature = "fs_home_dirs", issue = "162082")]
@@ -263,9 +263,12 @@ impl HomeDirsExt for HomeDirs {
         self.extra.data_path.as_deref().map(XdgDirs::new)
     }
 
-    fn set_runtime_home(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "runtime directory path must be absolute");
-        self.extra.runtime = Some(path);
+    fn set_runtime_home(&mut self, path: impl OptionPathCoercion) -> &mut Self {
+        let path = path.into_path_buf();
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "runtime directory path must be absolute");
+        }
+        self.extra.runtime = path;
         self
     }
 
@@ -311,9 +314,12 @@ impl MediaDirsExt for MediaDirs {
         self.extra.templates.as_deref()
     }
 
-    fn set_templates(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "templates directory path must be absolute");
-        self.extra.templates = Some(path);
+    fn set_templates<P: Into<PathBuf>>(&mut self, path: impl Into<Option<P>>) -> &mut Self {
+        let path = path.into().map(Into::into);
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "templates directory path must be absolute");
+        }
+        self.extra.templates = path;
         self
     }
 }

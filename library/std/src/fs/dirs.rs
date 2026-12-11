@@ -1,3 +1,4 @@
+use crate::ffi::OsStr;
 use crate::path::{Path, PathBuf};
 use crate::sys::fs::{ExtraHomeDirs, ExtraMediaDirs};
 
@@ -53,6 +54,34 @@ pub struct MediaDirs {
     pub(crate) videos: Option<PathBuf>,
     #[cfg_attr(not(unix), expect(dead_code, reason = "no extra media dirs"))]
     pub(crate) extra: ExtraMediaDirs,
+}
+
+/// Argument conversion trait for [`HomeDirs`] and [`MediaDirs`] setters.
+#[unstable(feature = "fs_dirs_impl_details", issue = "none")]
+pub impl(self) trait OptionPathCoercion {
+    /// Convert the value into `Option<PathBuf>`.
+    fn into_path_buf(self) -> Option<PathBuf>;
+}
+
+#[unstable(feature = "fs_home_dirs", issue = "162082")]
+impl OptionPathCoercion for Option<PathBuf> {
+    fn into_path_buf(self) -> Option<PathBuf> {
+        self
+    }
+}
+
+#[unstable(feature = "fs_home_dirs", issue = "162082")]
+impl<P: Into<PathBuf>> OptionPathCoercion for P {
+    fn into_path_buf(self) -> Option<PathBuf> {
+        Some(self.into())
+    }
+}
+
+#[unstable(feature = "fs_home_dirs", issue = "162082")]
+impl<S: AsRef<OsStr>> OptionPathCoercion for &Option<S> {
+    fn into_path_buf(self) -> Option<PathBuf> {
+        self.as_ref().map(|s| PathBuf::from(s.as_ref()))
+    }
 }
 
 // NB: HomeDirs and MediaDirs intentionally do not implement Default. Self::empty()
@@ -401,11 +430,14 @@ impl HomeDirs {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_home_dirs", issue = "162082")]
-    pub fn set_cache_home(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "cache home directory path must be absolute");
-        self.cache = Some(path);
+    pub fn set_cache_home(&mut self, path: impl OptionPathCoercion) -> &mut Self {
+        let path = path.into_path_buf();
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "cache home directory path must be absolute");
+        }
+        self.cache = path;
         self
     }
 
@@ -413,11 +445,14 @@ impl HomeDirs {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_home_dirs", issue = "162082")]
-    pub fn set_config_home(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "config home directory path must be absolute");
-        self.config = Some(path);
+    pub fn set_config_home(&mut self, path: impl OptionPathCoercion) -> &mut Self {
+        let path = path.into_path_buf();
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "config home directory path must be absolute");
+        }
+        self.config = path;
         self
     }
 
@@ -425,11 +460,14 @@ impl HomeDirs {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_home_dirs", issue = "162082")]
-    pub fn set_data_home(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "data home directory path must be absolute");
-        self.data = Some(path);
+    pub fn set_data_home(&mut self, path: impl OptionPathCoercion) -> &mut Self {
+        let path = path.into_path_buf();
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "data home directory path must be absolute");
+        }
+        self.data = path;
         self
     }
 
@@ -437,11 +475,14 @@ impl HomeDirs {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_home_dirs", issue = "162082")]
-    pub fn set_state_home(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "state home directory path must be absolute");
-        self.state = Some(path);
+    pub fn set_state_home(&mut self, path: impl OptionPathCoercion) -> &mut Self {
+        let path = path.into_path_buf();
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "state home directory path must be absolute");
+        }
+        self.state = path;
         self
     }
 }
@@ -451,11 +492,14 @@ impl MediaDirs {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_media_dirs", issue = "162083")]
-    pub fn set_desktop(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "desktop directory path must be absolute");
-        self.desktop = Some(path);
+    pub fn set_desktop(&mut self, path: impl OptionPathCoercion) -> &mut Self {
+        let path = path.into_path_buf();
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "desktop directory path must be absolute");
+        }
+        self.desktop = path;
         self
     }
 
@@ -463,11 +507,14 @@ impl MediaDirs {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_media_dirs", issue = "162083")]
-    pub fn set_documents(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "documents directory path must be absolute");
-        self.documents = Some(path);
+    pub fn set_documents(&mut self, path: impl OptionPathCoercion) -> &mut Self {
+        let path = path.into_path_buf();
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "documents directory path must be absolute");
+        }
+        self.documents = path;
         self
     }
 
@@ -475,11 +522,14 @@ impl MediaDirs {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_media_dirs", issue = "162083")]
-    pub fn set_downloads(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "downloads directory path must be absolute");
-        self.downloads = Some(path);
+    pub fn set_downloads(&mut self, path: impl OptionPathCoercion) -> &mut Self {
+        let path = path.into_path_buf();
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "downloads directory path must be absolute");
+        }
+        self.downloads = path;
         self
     }
 
@@ -487,11 +537,14 @@ impl MediaDirs {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_media_dirs", issue = "162083")]
-    pub fn set_music(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "music directory path must be absolute");
-        self.music = Some(path);
+    pub fn set_music(&mut self, path: impl OptionPathCoercion) -> &mut Self {
+        let path = path.into_path_buf();
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "music directory path must be absolute");
+        }
+        self.music = path;
         self
     }
 
@@ -499,11 +552,14 @@ impl MediaDirs {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_media_dirs", issue = "162083")]
-    pub fn set_pictures(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "pictures directory path must be absolute");
-        self.pictures = Some(path);
+    pub fn set_pictures(&mut self, path: impl OptionPathCoercion) -> &mut Self {
+        let path = path.into_path_buf();
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "pictures directory path must be absolute");
+        }
+        self.pictures = path;
         self
     }
 
@@ -511,11 +567,14 @@ impl MediaDirs {
     ///
     /// # Panics
     ///
-    /// Panics if the provided path is not absolute.
+    /// Panics if a relative path is provided.
     #[unstable(feature = "fs_media_dirs", issue = "162083")]
-    pub fn set_videos(&mut self, path: PathBuf) -> &mut Self {
-        assert!(path.is_absolute(), "videos directory path must be absolute");
-        self.videos = Some(path);
+    pub fn set_videos(&mut self, path: impl OptionPathCoercion) -> &mut Self {
+        let path = path.into_path_buf();
+        if let Some(p) = &path {
+            assert!(p.is_absolute(), "videos directory path must be absolute");
+        }
+        self.videos = path;
         self
     }
 }
